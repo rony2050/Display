@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DisplayTV</string>
+    <string name="server_channel_name">Servidor Web DisplayTV</string>
+    <string name="server_channel_desc">Mantém o painel web local ativo para gerenciar mídias e playlists na Android TV.</string>
+    <string name="server_notification_title">DisplayTV Web Ativo</string>
+</resources>

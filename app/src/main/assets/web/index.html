@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DisplayTV — Painel de Controle</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- PIN Authentication Gate -->
+  <div id="pin-screen" class="pin-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pin-title">
+    <div class="pin-card">
+      <div class="brand-badge">
+        <span class="status-dot"></span>
+        <span>DISPLAYTV</span>
+      </div>
+      <h1 id="pin-title">Acesso Protegido</h1>
+      <p class="muted">Informe o PIN configurado na Android TV para gerenciar mídias e playlists.</p>
+      <form id="pin-login-form" class="stack-md">
+        <label class="field">
+          <span>PIN (4 a 8 dígitos)</span>
+          <input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="one-time-code" placeholder="••••" required />
+        </label>
+        <p id="pin-error" class="error-text hidden"></p>
+        <button type="submit" class="btn btn-primary btn-block">Entrar no Painel</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-title">
+          <span class="status-dot" id="header-dot"></span>
+          <span>DisplayTV</span>
+        </div>
+        <span class="mono-pill" id="header-url">Conectando...</span>
+      </div>
+      <div class="topbar-right">
+        <button id="btn-logout" class="btn btn-secondary btn-sm hidden" type="button">Sair</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="nav-bar" aria-label="Navegação principal">
+        <button class="nav-item active" data-tab="live" type="button">
+          <span class="nav-icon" aria-hidden="true">◉</span>
+          <span>Ao Vivo</span>
+        </button>
+        <button class="nav-item" data-tab="media" type="button">
+          <span class="nav-icon" aria-hidden="true">▣</span>
+          <span>Mídias</span>
+        </button>
+        <button class="nav-item" data-tab="playlists" type="button">
+          <span class="nav-icon" aria-hidden="true">☰</span>
+          <span>Playlists</span>
+        </button>
+        <button class="nav-item" data-tab="settings" type="button">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span>Sistema</span>
+        </button>
+      </nav>
+
+      <main class="main-content">
+        <!-- TAB 1: LIVE DASHBOARD -->
+        <section id="tab-live" class="tab-panel active">
+          <div class="section-header">
+            <div>
+              <h1>Monitoramento ao Vivo</h1>
+              <p class="muted" id="live-clock">Horário da TV: --:--</p>
+            </div>
+            <button id="btn-refresh-live" class="btn btn-secondary btn-sm" type="button">Atualizar</button>
+          </div>
+
+          <div class="grid-2">
+            <article class="card">
+              <div class="card-kicker">EM EXIBIÇÃO NA TV</div>
+              <h2 id="live-playlist-name">Carregando...</h2>
+              <p class="muted" id="live-media-name">—</p>
+              <div class="badge-row" id="live-badges"></div>
+
+              <div class="control-grid">
+                <button class="btn btn-secondary" data-control="previous" type="button">⏮ Anterior</button>
+                <button class="btn btn-primary" id="btn-toggle-pause" data-control="pause" type="button">⏯ Pausar</button>
+                <button class="btn btn-secondary" data-control="next" type="button">⏭ Próxima</button>
+                <button class="btn btn-secondary" data-control="overlay" type="button">▣ Overlay TV</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-kicker">ARMAZENAMENTO &amp; TELA</div>
+              <div class="stat-list">
+                <div class="stat-row">
+                  <span class="muted">Endereço Web</span>
+                  <span class="mono" id="stat-url">—</span>
+                </div>
+                <div class="stat-row">
+                  <span class="muted">Rotação / Ajuste</span>
+                  <span id="stat-display">—</span>
+                </div>
+                <div class="stat-row">
+                  <span class="muted">Mídias Locais</span>
+                  <span id="stat-media-count">0 arquivos</span>
+                </div>
+                <div class="stat-row">
+                  <span class="muted">Espaço Usado / Livre</span>
+                  <span id="stat-storage">—</span>
+                </div>
+              </div>
+              <div class="progress-track">
+                <div id="storage-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </article>
+          </div>
+
+          <article class="card live-preview-card">
+            <div class="live-preview-head">
+              <div>
+                <div class="card-kicker">PRINT DA TELA AO VIVO</div>
+                <p class="muted" id="shot-timestamp">Aguardando captura...</p>
+              </div>
+              <div class="btn-group">
+                <label class="toggle-chip">
+                  <input id="shot-auto-refresh" type="checkbox" checked />
+                  <span>Auto (5s)</span>
+                </label>
+                <button id="btn-refresh-shot" class="btn btn-primary btn-sm" type="button">Capturar Agora</button>
+                <button id="btn-download-shot" class="btn btn-secondary btn-sm" type="button">Baixar</button>
+              </div>
+            </div>
+            <div class="live-shot-frame">
+              <img id="live-screenshot-img" class="hidden" alt="Print ao vivo da tela do DisplayTV" />
+              <div id="live-screenshot-fallback" class="muted">Capturando tela da TV...</div>
+            </div>
+          </article>
+        </section>
+
+        <!-- TAB 2: MEDIA LIBRARY -->
+        <section id="tab-media" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1>Biblioteca de Mídias</h1>
+              <p class="muted">Todos os arquivos ficam salvos localmente no armazenamento da TV.</p>
+            </div>
+          </div>
+
+          <div id="upload-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Enviar imagens ou vídeos">
+            <input id="media-file-input" type="file" accept="image/*,video/*" multiple hidden />
+            <div class="dropzone-title">Toque ou arraste imagens e vídeos aqui</div>
+            <div class="muted">Suporta JPG, PNG, WebP, GIF, MP4, WebM e MKV • Envio direto para a TV</div>
+            <button id="btn-choose-files" class="btn btn-primary" type="button">Selecionar Arquivos</button>
+            <div id="upload-progress-wrap" class="upload-progress hidden">
+              <div class="stat-row">
+                <span id="upload-progress-label">Enviando...</span>
+                <span id="upload-progress-pct" class="mono">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="upload-progress-bar" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="media-grid" class="media-grid"></div>
+          <div id="media-empty" class="empty-state hidden">
+            Nenhuma imagem ou vídeo enviado ainda. Use o botão acima para adicionar arquivos.
+          </div>
+        </section>
+
+        <!-- TAB 3: PLAYLISTS & CAMPAIGNS -->
+        <section id="tab-playlists" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1>Playlists e Campanhas</h1>
+              <p class="muted">Agende datas, horários, dias da semana, prioridade e modo de loop.</p>
+            </div>
+            <button id="btn-new-playlist" class="btn btn-primary" type="button">+ Nova Playlist</button>
+          </div>
+
+          <div id="playlists-list" class="stack-md"></div>
+          <div id="playlists-empty" class="empty-state hidden">
+            Nenhuma playlist criada ainda. Crie sua primeira playlist ou campanha agendada!
+          </div>
+        </section>
+
+        <!-- TAB 4: DISPLAY & SYSTEM SETTINGS -->
+        <section id="tab-settings" class="tab-panel">
+          <div class="section-header">
+            <div>
+              <h1>Tela e Sistema</h1>
+              <p class="muted">Configure orientação da TV, escala das mídias, áudio, espera e segurança.</p>
+            </div>
+          </div>
+
+          <form id="settings-form" class="stack-lg">
+            <article class="card stack-md">
+              <div class="card-kicker">ORIENTAÇÃO DA TELA (PAISAGEM / RETRATO)</div>
+              <div class="rotation-grid" id="rotation-picker" role="radiogroup" aria-label="Rotação da tela">
+                <button type="button" class="choice-card" data-rotation="0">
+                  <strong>0°</strong>
+                  <span>Paisagem Padrão</span>
+                </button>
+                <button type="button" class="choice-card" data-rotation="90">
+                  <strong>90°</strong>
+                  <span>Retrato (Direita)</span>
+                </button>
+                <button type="button" class="choice-card" data-rotation="180">
+                  <strong>180°</strong>
+                  <span>Paisagem Invertida</span>
+                </button>
+                <button type="button" class="choice-card" data-rotation="270">
+                  <strong>270°</strong>
+                  <span>Retrato (Esquerda)</span>
+                </button>
+              </div>
+
+              <div class="grid-2">
+                <label class="field">
+                  <span>Enquadramento Padrão</span>
+                  <select id="set-scale-mode">
+                    <option value="CONTAIN">Ajustar sem cortar (Contain)</option>
+                    <option value="COVER">Preencher tela (Cover)</option>
+                    <option value="STRETCH">Esticar (Stretch)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Duração Padrão de Imagens (seg)</span>
+                  <input id="set-image-duration" type="number" min="2" max="3600" value="10" required />
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label class="field">
+                  <span>Transição entre Mídias</span>
+                  <select id="set-transition-type">
+                    <option value="FADE">Suave (Fade)</option>
+                    <option value="NONE">Corte Seco (Sem transição)</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Tempo da Transição (ms)</span>
+                  <input id="set-transition-ms" type="number" min="0" max="2000" step="50" value="500" />
+                </label>
+              </div>
+            </article>
+
+            <article class="card stack-md">
+              <div class="card-kicker">ÁUDIO, ESPERA E SISTEMA</div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Tela de Espera (Standby)</span>
+                  <select id="set-standby-mode">
+                    <option value="CLOCK_QR">Relógio + Data + QR Code</option>
+                    <option value="BLACK">Tela Preta Discreta</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Volume de Vídeos (<span id="vol-label">100%</span>)</span>
+                  <input id="set-video-volume" type="range" min="0" max="100" value="100" />
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label class="toggle-row">
+                  <input id="set-video-muted" type="checkbox" />
+                  <span>Silenciar vídeos (Mudo)</span>
+                </label>
+
+                <label class="toggle-row">
+                  <input id="set-autostart" type="checkbox" />
+                  <span>Iniciar automaticamente ao ligar a TV</span>
+                </label>
+              </div>
+
+              <div class="grid-2">
+                <label class="field">
+                  <span>Porta do Servidor Web (1024–65535)</span>
+                  <input id="set-server-port" type="number" min="1024" max="65535" value="8080" />
+                </label>
+                <div class="field-hint">
+                  Alterar a porta reinicia o servidor automaticamente no novo endereço.
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Salvar Configurações de Tela</button>
+              </div>
+            </article>
+          </form>
+
+          <article class="card stack-md" style="margin-top: 22px">
+            <div class="card-kicker">INICIALIZAÇÃO AO LIGAR A TV (ANDROID TV)</div>
+            <p class="muted">
+              Ative o <strong>Modo Launcher</strong> (abre direto como tela inicial ao ligar a TV) e/ou libere a permissão <strong>Exibir sobre outros apps</strong> (necessária para boot automático no Android 10+).
+            </p>
+
+            <div class="boot-option-row">
+              <div>
+                <div class="boot-option-title">
+                  Modo Launcher (Tela Inicial da TV)
+                  <span id="badge-launcher-status" class="badge">Verificando...</span>
+                </div>
+                <p class="muted">Abre o DisplayTV instantaneamente ao ligar na tomada, sem passar pelo menu da TV.</p>
+              </div>
+              <button id="btn-open-home-settings" type="button" class="btn btn-primary btn-sm">Definir na TV</button>
+            </div>
+
+            <div class="boot-option-row">
+              <div>
+                <div class="boot-option-title">
+                  Exibir sobre outros apps (Android 10+)
+                  <span id="badge-overlay-status" class="badge">Verificando...</span>
+                </div>
+                <p class="muted">Permite que o serviço de boot abra o DisplayTV automaticamente em segundo plano.</p>
+              </div>
+              <button id="btn-open-overlay-perm" type="button" class="btn btn-secondary btn-sm">Liberar na TV</button>
+            </div>
+
+            <div class="field-hint">
+              Dica: ao clicar em um dos botões acima, confirme na tela da TV com o controle remoto. Para voltar às configurações da TV no Modo Launcher, pressione OK/Menu e escolha <strong>Config. TV</strong>.
+            </div>
+          </article>
+
+          <form id="pin-settings-form" class="card stack-md" style="margin-top: 22px">
+            <div class="card-kicker">SEGURANÇA DO PAINEL WEB (PIN)</div>
+            <label class="toggle-row">
+              <input id="pin-cfg-enabled" type="checkbox" />
+              <span>Exigir PIN para acessar este painel web</span>
+            </label>
+            <div class="grid-2">
+              <label class="field" id="pin-current-wrap">
+                <span>PIN Atual (obrigatório se já ativo)</span>
+                <input id="pin-cfg-current" type="password" inputmode="numeric" maxlength="8" placeholder="PIN atual" />
+              </label>
+              <label class="field" id="pin-new-wrap">
+                <span>Novo PIN (4 a 8 dígitos)</span>
+                <input id="pin-cfg-new" type="password" inputmode="numeric" maxlength="8" placeholder="Ex: 1234" />
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-secondary">Atualizar Segurança PIN</button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYLIST EDITOR -->
+  <div id="playlist-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="playlist-modal-title">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h2 id="playlist-modal-title">Editar Playlist</h2>
+        <button id="btn-close-playlist-modal" class="btn btn-secondary btn-sm" type="button">Fechar</button>
+      </div>
+      <div class="modal-body stack-lg">
+        <form id="playlist-form" class="stack-md">
+          <input id="pl-id" type="hidden" />
+          <div class="grid-2">
+            <label class="field">
+              <span>Nome da Playlist / Campanha</span>
+              <input id="pl-name" type="text" maxlength="80" placeholder="Ex: Promoção Almoço" required />
+            </label>
+            <label class="field">
+              <span>Modo de Loop</span>
+              <select id="pl-loop">
+                <option value="LOOP">Loop Contínuo</option>
+                <option value="SHUFFLE">Aleatório (Loop)</option>
+                <option value="ONCE">Reproduzir Uma Vez</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-3">
+            <label class="field">
+              <span>Prioridade (maior vence conflito)</span>
+              <input id="pl-priority" type="number" min="-100" max="999" value="0" />
+            </label>
+            <label class="toggle-row">
+              <input id="pl-enabled" type="checkbox" checked />
+              <span>Playlist ativa</span>
+            </label>
+            <label class="toggle-row">
+              <input id="pl-fallback" type="checkbox" />
+              <span>Fallback padrão (fora de agenda)</span>
+            </label>
+          </div>
+
+          <div class="sub-panel stack-md" id="schedule-fields">
+            <div class="card-kicker">AGENDAMENTO DE DATAS, HORÁRIOS E DIAS DA SEMANA</div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Data Início (opcional)</span>
+                <input id="pl-start-date" type="date" />
+              </label>
+              <label class="field">
+                <span>Data Fim (opcional)</span>
+                <input id="pl-end-date" type="date" />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span>Hora Início (opcional)</span>
+                <input id="pl-start-time" type="time" />
+              </label>
+              <label class="field">
+                <span>Hora Fim (suporta virada ex: 22:00 → 06:00)</span>
+                <input id="pl-end-time" type="time" />
+              </label>
+            </div>
+            <div class="field">
+              <span>Dias da Semana</span>
+              <div class="days-row" id="pl-days-picker">
+                <button type="button" class="day-chip" data-bit="1">Dom</button>
+                <button type="button" class="day-chip" data-bit="2">Seg</button>
+                <button type="button" class="day-chip" data-bit="4">Ter</button>
+                <button type="button" class="day-chip" data-bit="8">Qua</button>
+                <button type="button" class="day-chip" data-bit="16">Qui</button>
+                <button type="button" class="day-chip" data-bit="32">Sex</button>
+                <button type="button" class="day-chip" data-bit="64">Sáb</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Salvar Playlist</button>
+          </div>
+        </form>
+
+        <!-- Playlist Items Section (visible once playlist exists) -->
+        <div id="playlist-items-section" class="sub-panel stack-md hidden">
+          <div class="section-header compact">
+            <div>
+              <div class="card-kicker">MÍDIAS DESTA PLAYLIST</div>
+              <p class="muted">Reordene ou ajuste duração/enquadramento por item.</p>
+            </div>
+            <div class="btn-group">
+              <label class="btn btn-secondary btn-sm">
+                ⬆ Enviar Direto
+                <input id="pl-direct-upload" type="file" accept="image/*,video/*" multiple hidden />
+              </label>
+              <button id="btn-open-picker" class="btn btn-primary btn-sm" type="button">+ Da Biblioteca</button>
+            </div>
+          </div>
+          <div id="playlist-items-list" class="stack-sm"></div>
+          <div id="playlist-items-empty" class="empty-state compact hidden">
+            Esta playlist ainda não possui mídias. Adicione arquivos acima.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PICK MEDIA FROM LIBRARY -->
+  <div id="picker-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="picker-title">Adicionar Mídia à Playlist</h2>
+        <button id="btn-close-picker" class="btn btn-secondary btn-sm" type="button">Fechar</button>
+      </div>
+      <div id="picker-grid" class="media-grid compact"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: MEDIA PREVIEW -->
+  <div id="preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="preview-title">Visualizar Mídia</h2>
+        <button id="btn-close-preview" class="btn btn-secondary btn-sm" type="button">Fechar</button>
+      </div>
+      <div id="preview-container" class="preview-box"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
